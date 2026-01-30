@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة الاستعلام عن البيانات الوظيفية</title>
+    <style>
+        :root {
+            --primary-color: #004d40; /* لون أخضر رسمي */
+            --secondary-color: #00796b;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-color);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: -30px auto 20px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        .search-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: var(--primary-color);
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 5px rgba(0,121,107,0.2);
+        }
+
+        button {
+            padding: 12px 30px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: background 0.3s;
+            height: 46px; /* لمطابقة ارتفاع الحقول */
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* تنسيق الجدول والنتائج */
+        .results-info {
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: white;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: right;
+            border-bottom: 1px solid #ddd;
+            white-space: nowrap;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: normal;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        /* للتوافق مع الجوال */
+        @media (max-width: 768px) {
+            .search-box {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                margin: 10px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>منظومة الاستعلام عن البيانات</h1>
+        <p>أدخل الاسم أو الرقم الوطني للبحث في السجلات</p>
+    </div>
+
+    <div class="container">
+        <div class="search-box">
+            <div class="form-group">
+                <label for="searchName">الاسم (ثلاثي أو جزء منه)</label>
+                <input type="text" id="searchName" placeholder="مثال: محمد علي...">
+            </div>
+            <div class="form-group">
+                <label for="searchNID">الرقم الوطني</label>
+                <input type="number" id="searchNID" placeholder="أدخل الرقم الوطني...">
+            </div>
+            <div class="form-group">
+                <button onclick="performSearch()">بحث</button>
+            </div>
+        </div>
+
+        <div id="resultsArea">
+            <div class="results-info" id="resultsCount"></div>
+            <div class="table-responsive">
+                <table id="resultsTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>الاسم</th>
+                            <th>الرقم الوطني</th>
+                            <th>الرقم المالي</th>
+                            <th>المؤهل</th>
+                            <th>التخصص</th>
+                            <th>مكان العمل</th>
+                            <th>الوظيفة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        </tbody>
+                </table>
+            </div>
+            <div id="noDataMessage" class="no-data">يرجى إدخال بيانات للبحث</div>
+        </div>
+    </div>
+
+    <script src="data.js"></script> 
+
+    <script>
+        // في حال لم يتم تحميل ملف data.js أو كان فارغاً، نضع مصفوفة فارغة لتجنب الأخطاء
+        if (typeof database === 'undefined') {
+            console.warn("لم يتم العثور على ملف data.js، يرجى التأكد من وجوده في نفس المجلد.");
+            var database = []; 
+        }
+
+        function performSearch() {
+            const nameQuery = document.getElementById('searchName').value.trim();
+            const nidQuery = document.getElementById('searchNID').value.trim();
+            const tableBody = document.getElementById('tableBody');
+            const resultsTable = document.getElementById('resultsTable');
+            const noDataMsg = document.getElementById('noDataMessage');
+            const countDiv = document.getElementById('resultsCount');
+
+            // تنظيف النتائج السابقة
+            tableBody.innerHTML = '';
+            
+            // التحقق من الإدخال
+            if (nameQuery === '' && nidQuery === '') {
+                noDataMsg.textContent = "يرجى إدخال الاسم أو الرقم الوطني للبحث";
+                noDataMsg.style.display = 'block';
+                resultsTable.style.display = 'none';
+                countDiv.textContent = '';
+                return;
+            }
+
+            // عملية التصفية (Filter)
+            const filteredData = database.filter(item => {
+                // التأكد من أن الحقول موجودة كنصوص لتجنب الأخطاء
+                const itemName = (item['الاسم'] || '').toString();
+                const itemNID = (item['الرقم الوطني'] || '').toString();
+
+                const nameMatch = nameQuery === '' || itemName.includes(nameQuery);
+                const nidMatch = nidQuery === '' || itemNID.startsWith(nidQuery);
+
+                return nameMatch && nidMatch;
+            });
+
+            // عرض النتائج
+            if (filteredData.length > 0) {
+                noDataMsg.style.display = 'none';
+                resultsTable.style.display = 'table';
+                countDiv.textContent = `تم العثور على ${filteredData.length} نتيجة`;
+
+                // بناء صفوف الجدول (نعرض أول 100 نتيجة فقط لتسريع الأداء إذا كان البحث عاماً جداً)
+                filteredData.slice(0, 100).forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row['الاسم'] || '-'}</td>
+                        <td>${row['الرقم الوطني'] || '-'}</td>
+                        <td>${row['الرقم المالي'] || '-'}</td>
+                        <td>${row['المؤهل'] || '-'}</td>
+                        <td>${row['التخصص'] || '-'}</td>
+                        <td>${row['مكان العمل'] || '-'}</td>
+                        <td>${row['الوظيفة'] || '-'}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+
+                if (filteredData.length > 100) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td colspan="7" style="text-align:center; color:red;">يوجد نتائج إضافية، يرجى تحديد البحث أكثر...</td>`;
+                    tableBody.appendChild(tr);
+                }
+
+            } else {
+                resultsTable.style.display = 'none';
+                noDataMsg.textContent = "لا توجد نتائج مطابقة";
+                noDataMsg.style.display = 'block';
+                countDiv.textContent = '';
+            }
+        }
+
+        // تفعيل البحث عند الضغط على Enter
+        document.getElementById('searchName').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') performSearch();
+        });
+        document.getElementById('searchNID').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') performSearch();
+        });
+    </script>
+</body>
+</html>
